@@ -54,19 +54,26 @@ class SpiderXHSAdapter(Adapter):
         """Cookie 方式登录：构建签名上下文验证可用后入库。"""
         _ensure_vendor()
         from xhs_utils.xhs_auth import XHSUnifiedAuth
+        # from_cookie 内部已通过 PC user/me bootstrap 验证登录态。
         auth = XHSUnifiedAuth.from_cookie(cookie_header)
-        _ = auth.pc.bootstrap()  # 触发签名上下文构建，cookie 无效会在此抛错
-        vault.save_session(f"pc:{self.account}", {"cookie_header": auth.pc.cookies})
-        auth.close()
+        try:
+            vault.save_session(f"pc:{self.account}", {"cookie_header": auth.pc.cookies})
+        finally:
+            auth.close()
 
     def check_login(self, ticket: str = "") -> bool:
+        auth = None
         try:
+            # from_cookie 会调用 PC user/me；成功返回即代表登录态有效。
             auth = _load_auth(self.account)
-            ok = auth.pc.bootstrap() is not None
-            auth.close()
-            return bool(ok)
+            return True
+        except vault.SessionNotFound:
+            raise
         except Exception:
             return False
+        finally:
+            if auth is not None:
+                auth.close()
 
     # ---------------- 蒲公英（签名 API，直接传 cookies dict） ----------------
     def _pgy(self):
@@ -104,19 +111,23 @@ class SpiderXHSAdapter(Adapter):
     # ---------------- PC / 创作者中心 ----------------
     def note_info(self, note_url: str) -> dict:
         auth = _load_auth(self.account)
-        from apis.xhs_pc_apis import XHS_Apis
-        ok, msg, result = XHS_Apis(auth).bootstrap().get_note_info(note_url)
-        auth.close()
-        if not ok:
-            raise RuntimeError(msg)
-        return result
+        try:
+            from apis.xhs_pc_apis import XHS_Apis
+            ok, msg, result = XHS_Apis(auth.pc).get_note_info(note_url)
+            if not ok:
+                raise RuntimeError(msg)
+            return result
+        finally:
+            auth.close()
 
     def creator_notes(self) -> list[dict]:
         """创作者中心：全部已发布作品及其数据。"""
         auth = _load_auth(self.account)
-        from apis.xhs_creator_apis import XHS_Creator_Apis
-        ok, msg, result = XHS_Creator_Apis(auth).bootstrap().get_all_posted_notes()
-        auth.close()
-        if not ok:
-            raise RuntimeError(msg)
-        return result
+        try:
+            from apis.xhs_creator_apis import XHS_Creator_Apis
+            ok, msg, result = XHS_Creator_Apis(auth.creator).bootstrap().get_all_posted_notes()
+            if not ok:
+                raise RuntimeError(msg)
+            return result
+        finally:
+            auth.close()

@@ -18,6 +18,7 @@ prompts:
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -27,7 +28,7 @@ from mcp.server.fastmcp import FastMCP
 from xhs_hub import vault
 
 mcp = FastMCP("xhs-hub")
-DATA_DIR = Path.home() / ".xhs_hub" / "exports"
+DATA_DIR = Path(os.environ.get("XHS_HUB_HOME", Path.home() / ".xhs_hub")) / "exports"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 # 扫码登录子进程句柄：account -> Popen
@@ -50,10 +51,9 @@ def login_start(account: str) -> str:
     发起后用 check_login 轮询结果；也可随时改用 login_with_cookie。"""
     if account in _login_jobs and _login_jobs[account].poll() is None:
         return f"{account} 正在等待扫码，请查看运行 xhs-hub 的终端"
-    proc = subprocess.Popen(
-        [sys.executable, "-m", "xhs_hub.login_worker", account],
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-    )
+    # 继承 MCP server 的终端输出，确保用户真的能看到二维码。
+    # 若使用 PIPE 且无人持续读取，二维码既不可见，也可能因子进程写满管道而卡住。
+    proc = subprocess.Popen([sys.executable, "-m", "xhs_hub.login_worker", account])
     _login_jobs[account] = proc
     return f"已发起 {account} 扫码登录，请在运行 xhs-hub 的终端查看二维码并用小红书 App 扫码"
 
@@ -90,11 +90,11 @@ def pgy_categories(account: str) -> str:
 
 
 @mcp.tool()
-def pgy_search_kols(account: str, pages: int = 3) -> str:
-    """蒲公英搜索 KOL 列表（每页 20 条），content_tag 传 pgy_categories 的子集或省略为全部。"""
+def pgy_search_kols(account: str, pages: int = 3, content_tag: list[dict] | None = None) -> str:
+    """蒲公英搜索 KOL 列表（每页 20 条）；content_tag 传 pgy_categories 的筛选结构或省略为全部。"""
     from xhs_hub.adapters.spider_xhs import SpiderXHSAdapter
     with vault.AccountLock(f"pc:{account}"):
-        kols = SpiderXHSAdapter(account).pgy_search_kols(content_tag=None, pages=pages)
+        kols = SpiderXHSAdapter(account).pgy_search_kols(content_tag=content_tag, pages=pages)
     return _json(kols)
 
 
@@ -107,13 +107,21 @@ def pgy_kol_detail(account: str, user_id: str) -> str:
 
 
 @mcp.tool()
-def pgy_export_kols(account: str, pages: int = 3, out_name: str = "kol_library.xlsx") -> str:
+def pgy_export_kols(
+    account: str,
+    pages: int = 3,
+    out_name: str = "kol_library.xlsx",
+    content_tag: list[dict] | None = None,
+) -> str:
     """批量采集蒲公英 KOL 并导出 Excel，返回文件路径与行数。"""
     import pandas as pd
     from xhs_hub.adapters.spider_xhs import SpiderXHSAdapter
     with vault.AccountLock(f"pc:{account}"):
-        kols = SpiderXHSAdapter(account).pgy_search_kols(content_tag=None, pages=pages)
-    path = DATA_DIR / out_name
+        kols = SpiderXHSAdapter(account).pgy_search_kols(content_tag=content_tag, pages=pages)
+    safe_name = Path(out_name).name
+    if not safe_name.lower().endswith(".xlsx"):
+        safe_name += ".xlsx"
+    path = DATA_DIR / safe_name
     pd.json_normalize(kols).to_excel(path, index=False)
     return f"已导出 {len(kols)} 行：{path}"
 
@@ -159,5 +167,9 @@ def pgy_brief() -> str:
     )
 
 
-if __name__ == "__main__":
+def main() -> None:
     mcp.run()
+
+
+if __name__ == "__main__":
+    main()

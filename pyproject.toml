@@ -8,17 +8,32 @@ version = "0.1.0"
 description = "Unified Xiaohongshu data-collection MCP server & skill (PGY / Creator Center / PC)"
 requires-python = ">=3.10"
 dependencies = [
-    "mcp>=1.8",
+    "mcp>=1.8,<2",
     "pydantic>=2.6",
     "cryptography>=42",
     "filelock>=3.13",
     "pandas>=2.2",
     "openpyxl>=3.1",
     "rich>=13.7",
+    # Spider_XHS 以 submodule 源码运行，其依赖由本包统一安装。
+    "requests>=2.31",
+    "curl_cffi==0.15.0",
+    "loguru>=0.7",
+    "python-dotenv>=1.0",
+    "retry>=0.9",
+    "aiohttp>=3.9",
+    "opencv-python>=4.8",
+    "numpy>=1.26",
+    "qrcode>=7.4",
+    "PyExecJS>=1.5.1",
+    # xhs-toolkit 的创作者中心浏览器采集及其数据存储调度器。
+    "selenium>=4.15",
+    "apscheduler>=3.10",
 ]
 
 [project.scripts]
 xhs-hub = "xhs_hub.cli:main"
+xhs-hub-mcp = "xhs_hub.mcp_server:main"
 
 [tool.setuptools.packages.find]
 include = ["xhs_hub*"]

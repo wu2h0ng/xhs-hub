@@ -1,0 +1,20 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.coverage
+tests/smoke-*/
+
+# 登录态、Cookie 与运行产物一律不入库。
+.xhs_hub/
+xhs_cookies.json
+*.enc
+*.lock
+exports/
+*.xlsx
+*.log
+.env

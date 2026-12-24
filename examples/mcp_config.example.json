@@ -2,7 +2,11 @@
   "mcpServers": {
     "xhs-hub": {
       "command": "uvx",
-      "args": ["--from", "/absolute/path/to/xhs-hub", "python", "-m", "xhs_hub.mcp_server"],
+      "args": [
+        "--from",
+        "/absolute/path/to/xhs-hub",
+        "xhs-hub-mcp"
+      ],
       "env": {
         "XHS_HUB_PASSPHRASE": "change-me"
       }

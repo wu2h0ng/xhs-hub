@@ -23,7 +23,10 @@ def main():
         for a in vault.list_accounts():
             rprint(f"  • {a}")
     elif args.cmd == "login":
-        rprint("[yellow]请在 AI 客户端中调用 login_qr 工具完成扫码[/yellow]")
+        from xhs_hub.login_worker import login
+
+        rprint("[yellow]请在终端二维码出现后，用小红书 App 扫码[/yellow]")
+        rprint(login(args.account))
     elif args.cmd == "logout":
         vault.delete_session(args.account)
         rprint(f"[green]已删除 {args.account}[/green]")
