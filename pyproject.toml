@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "xhs-hub"
+version = "0.1.0"
+description = "Unified Xiaohongshu data-collection MCP server & skill (PGY / Creator Center / PC)"
+requires-python = ">=3.10"
+dependencies = [
+    "mcp>=1.8",
+    "pydantic>=2.6",
+    "cryptography>=42",
+    "filelock>=3.13",
+    "pandas>=2.2",
+    "openpyxl>=3.1",
+    "rich>=13.7",
+]
+
+[project.scripts]
+xhs-hub = "xhs_hub.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["xhs_hub*"]

@@ -1,0 +1,6 @@
+[submodule "vendor/Spider_XHS"]
+	path = vendor/Spider_XHS
+	url = https://github.com/cv-cat/Spider_XHS.git
+[submodule "vendor/xhs-toolkit"]
+	path = vendor/xhs-toolkit
+	url = https://github.com/aki66938/xhs-toolkit.git
